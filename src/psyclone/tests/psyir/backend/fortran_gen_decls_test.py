@@ -48,7 +48,7 @@ from psyclone.psyir.symbols import (
     RoutineSymbol, ScalarType, Symbol, SymbolTable, UnresolvedType,
     StructureType, ImportInterface, UnresolvedInterface, ArgumentInterface,
     INTEGER_TYPE, REAL_TYPE, StaticInterface, PreprocessorInterface,
-    CHARACTER_TYPE)
+    CHARACTER_TYPE, ArrayType)
 
 
 def test_gen_param_decls_dependencies(fortran_writer):
@@ -236,6 +236,61 @@ def test_gen_decls_array(fortran_writer):
     symbol_table.add(DataSymbol("simple4", atype))
     result = fortran_writer.gen_decls(symbol_table)
     assert "real, dimension(:) :: simple4" in result
+
+
+def test_gen_decls_pointer_target(fortran_writer):
+    '''Test that the gen_decls method correctly handles symbols with
+    is_pointer=True xor is_target=True attributes in their datatypes.
+    '''
+    symbol_table = SymbolTable()
+
+    # Test with is_pointer=True on a scalar
+    int_type = ScalarType(ScalarType.Intrinsic.INTEGER,
+                              ScalarType.Precision.UNDEFINED)
+    pointer_symbol = DataSymbol("ptr_var", int_type, is_pointer=True)
+    symbol_table.add(pointer_symbol)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "integer, pointer :: ptr_var" in result
+
+    # Test with is_target=True on a scalar
+    int_type = ScalarType(ScalarType.Intrinsic.INTEGER,
+                              ScalarType.Precision.UNDEFINED)
+    target_symbol = DataSymbol("tgt_var", int_type, is_target=True)
+    symbol_table.add(target_symbol)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "integer, target :: tgt_var" in result
+
+    # Test with is_pointer=True on an array
+    array_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
+                                          ScalarType.Precision.UNDEFINED),
+                               [ArrayType.Extent.ATTRIBUTE])
+    pointer_symbol = DataSymbol("ptr_array", array_type, is_pointer=True)
+    symbol_table.add(pointer_symbol)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "integer, dimension(:), pointer :: ptr_array" in result
+
+    # Test with is_target=True on an array
+    array_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
+                                          ScalarType.Precision.UNDEFINED),
+                               [ArrayType.Extent.ATTRIBUTE])
+    target_symbol = DataSymbol("tgt_array", array_type, is_target=True)
+    symbol_table.add(target_symbol)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "integer, dimension(:), target :: tgt_array" in result
+
+    # Test with is_pointer=True on a derived type
+    dtypesym = DataTypeSymbol("dtype", StructureType())
+    dtype_ptr_sym = DataSymbol("dtype_ptr", dtypesym, is_pointer=True)
+    symbol_table.add(dtype_ptr_sym)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "type(dtype), pointer :: dtype_ptr" in result
+
+    # Test with is_target=True on a derived type
+    dtypesym = DataTypeSymbol("dtype", StructureType())
+    dtype_tgt_sym = DataSymbol("dtype_tgt", dtypesym, is_target=True)
+    symbol_table.add(dtype_tgt_sym)
+    result = fortran_writer.gen_decls(symbol_table)
+    assert "type(dtype), target :: dtype_tgt" in result
 
 
 def test_gen_decls_nested_scope(fortran_writer):

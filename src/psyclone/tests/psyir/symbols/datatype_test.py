@@ -945,7 +945,7 @@ def test_unsupported_fortran_type_copy(fortran_reader):
     subroutine test
       use some_mod, only: some_type, start, stop
       integer, parameter :: nelem = 4
-      type(some_type), pointer :: var(nelem), var2(start:stop)
+      type(some_type), asynchronous :: var(nelem), var2(start:stop)
     end subroutine
     '''
     psyir = fortran_reader.psyir_from_source(code)
@@ -1113,10 +1113,9 @@ def test_create_structuretype():
         StructureType.create([
             ("fred", INTEGER_TYPE, Symbol.Visibility.PUBLIC, None),
             ("george", Symbol.Visibility.PRIVATE)])
-    assert ("Each component must be specified using a 3 to 6-tuple of (name, "
-            "type, visibility, initial_value, preceding_comment, "
-            "inline_comment) but found a tuple with 2 members: ('george', "
-            in str(err.value))
+    assert ("Each component must be specified using a 3- to 8-tuple of (name, "
+            "type, visibility, initial_value, preceding_comment, inline_comment, is_pointer, is_target) but found a tuple with 2 "
+            "members: ('george', " in str(err.value))
 
 
 def test_structuretype_eq():

@@ -68,12 +68,17 @@ class DataSymbol(TypedSymbol):
 
     '''
     def __init__(self, name, datatype, is_constant=False, initial_value=None,
+                 is_pointer=False, is_target=False,
                  **kwargs):
         super().__init__(name, datatype)
         self._is_constant = False
         self._initial_value = None
+        self._is_pointer = is_pointer
+        self._is_target = is_target
         self._process_arguments(is_constant=is_constant,
                                 initial_value=initial_value,
+                                is_pointer=is_pointer,
+                                is_target=is_target,
                                 **kwargs)
 
     def _process_arguments(self, **kwargs):
@@ -92,7 +97,7 @@ class DataSymbol(TypedSymbol):
                 intrinsic types available in the TYPE_MAP_TO_PYTHON map. By
                 default it is None.\n
             :type initial_value: Optional[item of TYPE_MAP_TO_PYTHON |
-                :py:class:`psyclone.psyir.nodes.Node`]\n
+                                 :py:class:`psyclone.psyir.nodes.Node`]\n
             and the arguments in :py:class:`psyclone.psyir.symbols.TypedSymbol`
         :type kwargs: unwrapped dict.
 
@@ -126,6 +131,11 @@ class DataSymbol(TypedSymbol):
             # a Symbol).
             self._is_constant = False
 
+        # Set the 'is_pointer' and 'is_target' attributes if they are provided,
+        # using the typechecked setters, or to False if they are not provided.
+        self._is_pointer = kwargs.pop("is_pointer", False)
+        self._is_target = kwargs.pop("is_target", False)
+
         # Record whether an explicit value has been supplied for 'interface'
         # (before it is consumed by the super method).
         interface_supplied = "interface" in kwargs
@@ -156,6 +166,52 @@ class DataSymbol(TypedSymbol):
         :rtype: bool
         '''
         return self._is_constant
+    
+    @property
+    def is_pointer(self):
+        '''
+        :returns: Whether the symbol is a pointer (True) or not (False).
+        :rtype: bool
+        '''
+        return self._is_pointer
+
+    @is_pointer.setter
+    def is_pointer(self, is_pointer):
+        '''
+        :param bool value: whether or not this symbol is a pointer.
+        '''
+        if not isinstance(is_pointer, bool):
+            raise TypeError(
+                f"The 'is_pointer' attribute of a DataSymbol must be a "
+                f"boolean but got '{type(is_pointer).__name__}'.")
+        if self.is_target and is_pointer:
+            raise ValueError(
+                f"A DataSymbol cannot be both a pointer and a target but "
+                f"symbol '{self.name}' is being set as both.")
+        self._is_pointer = is_pointer
+
+    @property
+    def is_target(self):
+        '''
+        :returns: Whether the symbol is a target (True) or not (False).
+        :rtype: bool
+        '''
+        return self._is_target
+
+    @is_target.setter
+    def is_target(self, is_target):
+        '''
+        :param bool value: whether or not this symbol is a target.
+        '''
+        if not isinstance(is_target, bool):
+            raise TypeError(
+                f"The 'is_target' attribute of a DataSymbol must be a "
+                f"boolean but got '{type(is_target).__name__}'.")
+        if self.is_pointer and is_target:
+            raise ValueError(
+                f"A DataSymbol cannot be both a pointer and a target but "
+                f"symbol '{self.name}' is being set as both.")
+        self._is_target = is_target
 
     @is_constant.setter
     def is_constant(self, value):
@@ -290,6 +346,10 @@ class DataSymbol(TypedSymbol):
             ret += f", initial_value={self.initial_value}"
         if self.is_constant:
             ret += ", constant=True"
+        if self.is_pointer:
+            ret += ", pointer=True"
+        if self.is_target:
+            ret += ", target=True"
         return ret + ">"
 
     def copy(self):
@@ -323,7 +383,9 @@ class DataSymbol(TypedSymbol):
                           visibility=self.visibility,
                           interface=self.interface.copy(),
                           is_constant=self.is_constant,
-                          initial_value=new_init_value)
+                          initial_value=new_init_value,
+                          is_pointer=self.is_pointer,
+                          is_target=self.is_target)
         copy.preceding_comment = self.preceding_comment
         copy.inline_comment = self.inline_comment
         return copy
@@ -346,6 +408,8 @@ class DataSymbol(TypedSymbol):
         self._initial_value = symbol_in.initial_value
         self.preceding_comment = symbol_in.preceding_comment
         self.inline_comment = symbol_in.inline_comment
+        self._is_pointer = symbol_in.is_pointer
+        self._is_target = symbol_in.is_target
 
     def replace_symbols_using(self, table_or_symbol):
         '''
@@ -438,3 +502,16 @@ class DataSymbol(TypedSymbol):
             IntrinsicCall.Intrinsic.UBOUND,
             [Reference(self), ("dim", Literal(str(idx+1), INTEGER_TYPE))])
         return lower, upper
+
+    @property
+    def is_unresolved(self):
+        '''
+        :returns: whether the Symbol has an UnresolvedInterface or its
+                  datatype is an UnresolvedType.
+        :rtype: bool
+        '''
+        # Import here to avoid circular dependencies
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.symbols.datatypes import UnresolvedType
+        return (super().is_unresolved
+                or isinstance(self.datatype, UnresolvedType))

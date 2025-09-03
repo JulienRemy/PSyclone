@@ -333,15 +333,15 @@ c_sizeof(field%grid%'''
     # Check that device grid write routine is generated
     expected = '''
   subroutine write_grid_buffers(field)
-    use fortcl, only : get_cmd_queues
-    use iso_c_binding, only : c_intptr_t, c_size_t, c_sizeof
+    use fortcl, only: get_cmd_queues
+    use iso_c_binding, only: c_intptr_t, c_size_t, c_sizeof
     use clfortran
-    use ocl_utils_mod, only : check_status
+    use ocl_utils_mod, only: check_status
     type(r2d_field), intent(inout), target :: field
-    integer(kind=c_size_t) :: size_in_bytes
-    integer(kind = c_intptr_t), pointer :: cmd_queues(:)
-    integer(kind=c_intptr_t) :: cl_mem
-    integer :: ierr
+    integer(kind=c_size_t) size_in_bytes
+    integer(kind=c_intptr_t), dimension(:), pointer :: cmd_queues
+    integer(kind=c_intptr_t) cl_mem
+    integer ierr
 
     cmd_queues => get_cmd_queues()
     size_in_bytes = int(field%grid%nx * field%grid%ny, 8) * \
@@ -429,24 +429,24 @@ def test_opencl_routines_initialisation(kernel_outputdir):
     # Check that the read_from_device routine has been generated
     expected = '''\
   subroutine read_from_device(from, to, startx, starty, nx, ny, blocking)
-    use iso_c_binding, only : c_intptr_t, c_ptr, c_size_t, c_sizeof
-    use ocl_utils_mod, only : check_status
-    use kind_params_mod, only : go_wp
+    use iso_c_binding, only: c_intptr_t, c_ptr, c_size_t, c_sizeof
+    use ocl_utils_mod, only: check_status
+    use kind_params_mod, only: go_wp
     use clfortran
-    use fortcl, only : get_cmd_queues
+    use fortcl, only: get_cmd_queues
     type(c_ptr), intent(in) :: from
-    real(kind = go_wp), intent(inout), dimension(:, :), target :: to
+    real(kind=go_wp), dimension(:,:), intent(inout), target :: to
     integer, intent(in) :: startx
     integer, intent(in) :: starty
     integer, intent(in) :: nx
     integer, intent(in) :: ny
     logical, intent(in) :: blocking
-    integer(kind=c_size_t) :: size_in_bytes
-    integer(kind=c_size_t) :: offset_in_bytes
-    integer(kind=c_intptr_t) :: cl_mem
-    integer(kind = c_intptr_t), pointer :: cmd_queues(:)
-    integer :: ierr
-    integer :: i
+    integer(kind=c_size_t) size_in_bytes
+    integer(kind=c_size_t) offset_in_bytes
+    integer(kind=c_intptr_t) cl_mem
+    integer(kind=c_intptr_t), dimension(:), pointer :: cmd_queues
+    integer ierr
+    integer i
 
     cl_mem = transfer(from, cl_mem)
     cmd_queues => get_cmd_queues()
@@ -477,22 +477,22 @@ offset_in_bytes,size_in_bytes,c_loc(to(1,starty)),0,c_null_ptr,c_null_ptr)
     # Check that the write_to_device routine has been generated
     expected = '''\
   subroutine write_to_device(from, to, startx, starty, nx, ny, blocking)
-    use iso_c_binding, only : c_intptr_t, c_ptr, c_size_t, c_sizeof
-    use ocl_utils_mod, only : check_status
-    use kind_params_mod, only : go_wp
+    use iso_c_binding, only: c_intptr_t, c_ptr, c_size_t, c_sizeof
+    use ocl_utils_mod, only: check_status
+    use kind_params_mod, only: go_wp
     use clfortran
-    use fortcl, only : get_cmd_queues
-    real(kind = go_wp), intent(in), dimension(:, :), target :: from
+    use fortcl, only: get_cmd_queues
+    real(kind=go_wp), dimension(:,:), intent(in), target :: from
     type(c_ptr), intent(in) :: to
     integer, intent(in) :: startx
     integer, intent(in) :: starty
     integer, intent(in) :: nx
     integer, intent(in) :: ny
     logical, intent(in) :: blocking
-    integer(kind=c_intptr_t) :: cl_mem
-    integer(kind=c_size_t) :: size_in_bytes
-    integer(kind=c_size_t) :: offset_in_bytes
-    integer(kind = c_intptr_t), pointer :: cmd_queues(:)
+    integer(kind=c_intptr_t) cl_mem
+    integer(kind=c_size_t) size_in_bytes
+    integer(kind=c_size_t) offset_in_bytes
+    integer(kind=c_intptr_t), dimension(:), pointer :: cmd_queues
     integer :: ierr
     integer :: i
 

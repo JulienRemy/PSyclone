@@ -54,7 +54,8 @@ from psyclone.psyir.symbols.symbol import Symbol
 
 
 class DataType(metaclass=abc.ABCMeta):
-    '''Abstract base class from which all types are derived.'''
+    '''Abstract base class from which all types are derived.
+    '''
 
     @abc.abstractmethod
     def __str__(self):
@@ -71,7 +72,7 @@ class DataType(metaclass=abc.ABCMeta):
         :returns: whether this type is equal to the 'other' type.
         :rtype: bool
         '''
-        return type(other) is type(self)
+        return (type(other) is type(self))
 
     def copy(self):
         '''
@@ -1007,7 +1008,8 @@ class ArrayType(DataType):
                 # This dimension is specified with an ArrayType.Extent
                 # so no need to copy.
                 new_shape.append(dim)
-        return ArrayType(self.datatype, new_shape)
+        array_copy = ArrayType(self.datatype, new_shape)
+        return array_copy
 
     def replace_symbols_using(self, table_or_symbol):
         '''
@@ -1126,11 +1128,15 @@ class StructureType(DataType):
         :param visibility: whether this member is public or private.
         :param initial_value: the initial value of this member (if any).
         :type initial_value: Optional[:py:class:`psyclone.psyir.nodes.Node`]
+        :param bool is_pointer: whether this member is a pointer.
+        :param bool is_target: whether this member is a target.
         '''
         name: str
         datatype: Union[DataType, DataTypeSymbol]
         visibility: Symbol.Visibility
         initial_value: Any
+        is_pointer: bool = False
+        is_target: bool = False
 
     def __init__(self):
         self._components = OrderedDict()
@@ -1167,6 +1173,8 @@ class StructureType(DataType):
             Optional[:py:class:`psyclone.psyir.symbols.DataNode`],
             Optional[str],
             Optional[str]
+            Optional[bool],
+            Optional[bool]
             ]]
 
         :returns: the new type object.
@@ -1175,11 +1183,11 @@ class StructureType(DataType):
         '''
         stype = StructureType()
         for component in components:
-            if len(component) not in (3, 4, 5, 6):
+            if len(component) not in (3, 4, 5, 6, 7, 8):
                 raise TypeError(
-                    f"Each component must be specified using a 3 to 6-tuple "
+                    f"Each component must be specified using a 3- to 8-tuple "
                     f"of (name, type, visibility, initial_value, "
-                    f"preceding_comment, inline_comment) but found a "
+                    f"preceding_comment, inline_comment, is_pointer, is_target) but found a "
                     f"tuple with {len(component)} members: {component}")
             stype.add(*component)
         return stype
@@ -1193,7 +1201,8 @@ class StructureType(DataType):
         return self._components
 
     def add(self, name: str, datatype, visibility, initial_value=None,
-            preceding_comment: str = "", inline_comment: str = ""):
+            preceding_comment: str = "", inline_comment: str = "",
+            is_pointer: bool = False, is_target: bool = False):
         '''
         Create a component with the supplied attributes and add it to
         this StructureType.
@@ -1207,9 +1216,11 @@ class StructureType(DataType):
         :param initial_value: the initial value of the new component.
         :type initial_value: Optional[
             :py:class:`psyclone.psyir.nodes.DataNode`]
-        :param preceding_comment: a comment that precedes this component.
-        :param inline_comment: a comment that follows this component on the
-                               same line.
+        :param str preceding_comment: a comment that precedes this component.
+        :param str inline_comment: a comment that follows this component on the
+                                   same line.
+        :param bool is_pointer: whether this member is a pointer.
+        :param bool is_target: whether this member is a target.
 
         :raises TypeError: if any of the supplied values are of the wrong type.
 
@@ -1254,6 +1265,19 @@ class StructureType(DataType):
                 f"The inline_comment of a component of a StructureType must "
                 f"be a 'str' but got "
                 f"'{type(inline_comment).__name__}'")
+        if not isinstance(is_pointer, bool):
+            raise TypeError(
+                f"The is_pointer attribute of a component of a StructureType "
+                f"must be a 'bool' but got '{type(is_pointer).__name__}'.")
+        if not isinstance(is_target, bool):
+            raise TypeError(
+                f"The is_target attribute of a component of a StructureType "
+                f"must be a 'bool' but got '{type(is_target).__name__}'.")
+        if is_pointer and is_target:
+            raise ValueError(
+                f"A component of a StructureType cannot be both a pointer "
+                f"and a target but got is_pointer={is_pointer} and "
+                f"is_target={is_target}.")
 
         key_name = name.lower()
         self._components[key_name] = self.ComponentType(name, datatype,
@@ -1266,6 +1290,12 @@ class StructureType(DataType):
         object.__setattr__(self._components[key_name],
                            "_inline_comment",
                            inline_comment)
+        object.__setattr__(self._components[key_name],
+                           "_is_pointer",
+                           is_pointer)
+        object.__setattr__(self._components[key_name],
+                           "_is_target",
+                           is_target)
 
     def lookup(self, name):
         '''
