@@ -600,9 +600,9 @@ class FortranWriter(LanguageWriter):
                     f"A Symbol must be either public or private but symbol "
                     f"'{symbol.name}' has visibility '{symbol.visibility}'")
 
-        if symbol.datatype.is_pointer:
+        if symbol.is_pointer:
             result += ", pointer"
-        elif symbol.datatype.is_target:
+        elif symbol.is_target:
             result += ", target"
 
         # Specify name

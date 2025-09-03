@@ -216,53 +216,49 @@ def test_gen_decls_pointer_target(fortran_writer):
     symbol_table = SymbolTable()
 
     # Test with is_pointer=True on a scalar
-    int_ptr_type = ScalarType(ScalarType.Intrinsic.INTEGER,
-                              ScalarType.Precision.UNDEFINED,
-                              is_pointer=True)
-    pointer_symbol = DataSymbol("ptr_var", int_ptr_type)
+    int_type = ScalarType(ScalarType.Intrinsic.INTEGER,
+                              ScalarType.Precision.UNDEFINED)
+    pointer_symbol = DataSymbol("ptr_var", int_type, is_pointer=True)
     symbol_table.add(pointer_symbol)
     result = fortran_writer.gen_decls(symbol_table)
     assert "integer, pointer :: ptr_var" in result
 
     # Test with is_target=True on a scalar
-    int_tgt_type = ScalarType(ScalarType.Intrinsic.INTEGER,
-                              ScalarType.Precision.UNDEFINED,
-                              is_target=True)
-    target_symbol = DataSymbol("tgt_var", int_tgt_type)
+    int_type = ScalarType(ScalarType.Intrinsic.INTEGER,
+                              ScalarType.Precision.UNDEFINED)
+    target_symbol = DataSymbol("tgt_var", int_type, is_target=True)
     symbol_table.add(target_symbol)
     result = fortran_writer.gen_decls(symbol_table)
     assert "integer, target :: tgt_var" in result
 
     # Test with is_pointer=True on an array
-    array_ptr_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
+    array_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
                                           ScalarType.Precision.UNDEFINED),
-                               [ArrayType.Extent.ATTRIBUTE],
-                               is_pointer=True)
-    pointer_symbol = DataSymbol("ptr_array", array_ptr_type)
+                               [ArrayType.Extent.ATTRIBUTE])
+    pointer_symbol = DataSymbol("ptr_array", array_type, is_pointer=True)
     symbol_table.add(pointer_symbol)
     result = fortran_writer.gen_decls(symbol_table)
     assert "integer, dimension(:), pointer :: ptr_array" in result
 
     # Test with is_target=True on an array
-    array_tgt_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
+    array_type = ArrayType(ScalarType(ScalarType.Intrinsic.INTEGER,
                                           ScalarType.Precision.UNDEFINED),
-                               [ArrayType.Extent.ATTRIBUTE],
-                               is_target=True)
-    target_symbol = DataSymbol("tgt_array", array_tgt_type)
+                               [ArrayType.Extent.ATTRIBUTE])
+    target_symbol = DataSymbol("tgt_array", array_type, is_target=True)
     symbol_table.add(target_symbol)
     result = fortran_writer.gen_decls(symbol_table)
     assert "integer, dimension(:), target :: tgt_array" in result
 
     # Test with is_pointer=True on a derived type
-    dtypesym = DataTypeSymbol("dtype", StructureType(), is_pointer=True)
-    dtype_ptr_sym = DataSymbol("dtype_ptr", dtypesym)
+    dtypesym = DataTypeSymbol("dtype", StructureType())
+    dtype_ptr_sym = DataSymbol("dtype_ptr", dtypesym, is_pointer=True)
     symbol_table.add(dtype_ptr_sym)
     result = fortran_writer.gen_decls(symbol_table)
     assert "type(dtype), pointer :: dtype_ptr" in result
 
     # Test with is_target=True on a derived type
-    dtypesym = DataTypeSymbol("dtype", StructureType(), is_target=True)
-    dtype_tgt_sym = DataSymbol("dtype_tgt", dtypesym)
+    dtypesym = DataTypeSymbol("dtype", StructureType())
+    dtype_tgt_sym = DataSymbol("dtype_tgt", dtypesym, is_target=True)
     symbol_table.add(dtype_tgt_sym)
     result = fortran_writer.gen_decls(symbol_table)
     assert "type(dtype), target :: dtype_tgt" in result

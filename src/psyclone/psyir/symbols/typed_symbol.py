@@ -80,24 +80,8 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
                   pointer, target, unresolved or unsupported.
         :rtype: bool
         '''
-        return (self.datatype.is_pointer or self.datatype.is_target
+        return (self.is_pointer or self.is_target
                 or self.is_unresolved or self.is_unsupported)
-
-    @property
-    def is_pointer(self):
-        '''
-        :returns: whether the Symbol is a pointer.
-        :rtype: bool
-        '''
-        return self.datatype.is_pointer
-
-    @property
-    def is_target(self):
-        '''
-        :returns: whether the Symbol is a target.
-        :rtype: bool
-        '''
-        return self.datatype.is_target
 
     def _process_arguments(self, **kwargs):
         ''' Process the arguments for the constructor and the specialise

@@ -60,30 +60,24 @@ def test_pointer_declaration(fortran_reader):
     sym_a = symbol_table.lookup("a")
     assert isinstance(sym_a.datatype, ScalarType)
     assert sym_a.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_a.datatype.is_pointer
     assert sym_a.is_pointer
     assert not sym_a.is_target
 
     sym_b = symbol_table.lookup("b")
     assert isinstance(sym_b.datatype, ArrayType)
     assert sym_b.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_b.datatype.is_pointer
     assert sym_b.is_pointer
-    assert not sym_b.datatype.datatype.is_pointer
     assert not sym_b.is_target
 
     sym_c = symbol_table.lookup("c")
     assert isinstance(sym_c.datatype, ArrayType)
     assert sym_c.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_c.datatype.is_pointer
     assert sym_c.is_pointer
-    assert not sym_c.datatype.datatype.is_pointer
     assert not sym_c.is_target
 
     sym_d = symbol_table.lookup("d")
     assert isinstance(sym_d.datatype, DataTypeSymbol)
     assert sym_d.datatype.name == "my_type"
-    assert sym_d.datatype.is_pointer
     assert sym_d.is_pointer
     assert not sym_d.is_target
 
@@ -106,30 +100,24 @@ def test_target_declaration(fortran_reader):
     sym_a = symbol_table.lookup("a")
     assert isinstance(sym_a.datatype, ScalarType)
     assert sym_a.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_a.datatype.is_target
     assert sym_a.is_target
     assert not sym_a.is_pointer
 
     sym_b = symbol_table.lookup("b")
     assert isinstance(sym_b.datatype, ArrayType)
     assert sym_b.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_b.datatype.is_target
     assert sym_b.is_target
-    assert not sym_b.datatype.datatype.is_target
     assert not sym_b.is_pointer
 
     sym_c = symbol_table.lookup("c")
     assert isinstance(sym_c.datatype, ArrayType)
     assert sym_c.datatype.intrinsic == ScalarType.Intrinsic.INTEGER
-    assert sym_c.datatype.is_target
     assert sym_c.is_target
-    assert not sym_c.datatype.datatype.is_target
     assert not sym_c.is_pointer
 
     sym_d = symbol_table.lookup("d")
     assert isinstance(sym_d.datatype, DataTypeSymbol)
     assert sym_d.datatype.name == "my_type"
-    assert sym_d.datatype.is_target
     assert sym_d.is_target
     assert not sym_d.is_pointer
 

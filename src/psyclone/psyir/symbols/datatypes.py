@@ -52,25 +52,7 @@ from psyclone.psyir.symbols.symbol import Symbol
 
 class DataType(metaclass=abc.ABCMeta):
     '''Abstract base class from which all types are derived.
-
-    :param bool is_pointer: whether this datatype is a pointer.
-    :param bool is_target: whether this datatype is a target.
-
-    :raises TypeError: if is_pointer or is_target are not of type bool.
-    :raises ValueError: if is_pointer and is_target are both True.
     '''
-    def __init__(self, is_pointer=False, is_target=False):
-        if not isinstance(is_pointer, bool):
-            raise TypeError(f"Expected 'is_pointer' to be a bool but got "
-                            f"'{type(is_pointer).__name__}'")
-        if not isinstance(is_target, bool):
-            raise TypeError(f"Expected 'is_target' to be a bool but got "
-                            f"'{type(is_target).__name__}'")
-        if is_pointer and is_target:
-            raise ValueError("A DataType cannot be both a pointer and a "
-                             "target.")
-        self._is_pointer = is_pointer
-        self._is_target = is_target
 
     @abc.abstractmethod
     def __str__(self):
@@ -87,25 +69,7 @@ class DataType(metaclass=abc.ABCMeta):
         :returns: whether this type is equal to the 'other' type.
         :rtype: bool
         '''
-        return (type(other) is type(self)
-                and self.is_pointer == other.is_pointer
-                and self.is_target == other.is_target)
-
-    @property
-    def is_pointer(self):
-        '''
-        :returns: whether this datatype is a pointer.
-        :rtype: bool
-        '''
-        return self._is_pointer
-
-    @property
-    def is_target(self):
-        '''
-        :returns: whether this datatype is a target.
-        :rtype: bool
-        '''
-        return self._is_target
+        return (type(other) is type(self))
 
     def copy(self):
         '''
@@ -155,8 +119,7 @@ class UnsupportedType(DataType, metaclass=abc.ABCMeta):
     :raises TypeError: if the supplied declaration_txt is not a str.
 
     '''
-    def __init__(self, declaration_txt, is_pointer=False, is_target=False):
-        super().__init__(is_pointer, is_target)
+    def __init__(self, declaration_txt):
         if not isinstance(declaration_txt, str):
             raise TypeError(
                 f"UnsupportedType constructor expects the original variable "
@@ -193,9 +156,8 @@ class UnsupportedFortranType(UnsupportedType):
         :py:class:`psyclone.psyir.symbols.DataTypeSymbol`]
 
     '''
-    def __init__(self, declaration_txt, partial_datatype=None,
-                 is_pointer=False, is_target=False):
-        super().__init__(declaration_txt, is_pointer, is_target)
+    def __init__(self, declaration_txt, partial_datatype=None):
+        super().__init__(declaration_txt)
         # This will hold the Fortran type specification (as opposed to
         # the whole declaration).
         self._type_text = ""
@@ -370,9 +332,7 @@ class ScalarType(DataType):
         Intrinsic.BOOLEAN: bool,
         Intrinsic.REAL: float}
 
-    def __init__(self, intrinsic, precision, is_pointer=False,
-                 is_target=False):
-        super().__init__(is_pointer, is_target)
+    def __init__(self, intrinsic, precision):
         if not isinstance(intrinsic, ScalarType.Intrinsic):
             raise TypeError(
                 f"ScalarType expected 'intrinsic' argument to be of type "
@@ -539,8 +499,7 @@ class ArrayType(DataType):
         lower: Any
         upper: Any
 
-    def __init__(self, datatype, shape, is_pointer=False, is_target=False):
-        super().__init__(is_pointer, is_target)
+    def __init__(self, datatype, shape):
 
         # This import must be placed here to avoid circular dependencies.
         # pylint: disable-next=import-outside-toplevel
@@ -891,8 +850,7 @@ class ArrayType(DataType):
                 # This dimension is specified with an ArrayType.Extent
                 # so no need to copy.
                 new_shape.append(dim)
-        array_copy = ArrayType(self.datatype, new_shape, self.is_pointer,
-                               self.is_target)
+        array_copy = ArrayType(self.datatype, new_shape)
         return array_copy
 
     def replace_symbols_using(self, table):
@@ -962,15 +920,18 @@ class StructureType(DataType):
         :param visibility: whether this member is public or private.
         :param initial_value: the initial value of this member (if any).
         :type initial_value: Optional[:py:class:`psyclone.psyir.nodes.Node`]
+        :param bool is_pointer: whether this member is a pointer.
+        :param bool is_target: whether this member is a target.
         '''
         name: str
         # Use Union for compatibility with Python < 3.10
         datatype: Union[DataType, DataTypeSymbol]
         visibility: Symbol.Visibility
         initial_value: Any
+        is_pointer: bool = False
+        is_target: bool = False
 
     def __init__(self):
-        super().__init__(is_pointer=False, is_target=False)
         self._components = OrderedDict()
 
     def __str__(self):
@@ -989,6 +950,8 @@ class StructureType(DataType):
             :py:class:`psyclone.psyir.symbols.DataTypeSymbol`,
             :py:class:`psyclone.psyir.symbols.Symbol.Visibility`,
             Optional[:py:class:`psyclone.psyir.symbols.DataNode`],
+            Optional[bool],
+            Optional[bool]
             ]]
 
         :returns: the new type object.
@@ -997,10 +960,10 @@ class StructureType(DataType):
         '''
         stype = StructureType()
         for component in components:
-            if len(component) != 4:
+            if len(component) not in (4, 5, 6):
                 raise TypeError(
-                    f"Each component must be specified using a 4-tuple of "
-                    f"(name, type, visibility, initial_value) but found a "
+                    f"Each component must be specified using a 4- to 6-tuple of "
+                    f"(name, type, visibility, initial_value, is_pointer, is_target) but found a "
                     f"tuple with {len(component)} members: {component}")
             stype.add(*component)
         return stype
@@ -1013,13 +976,12 @@ class StructureType(DataType):
         '''
         return self._components
 
-    def add(self, name, datatype, visibility, initial_value):
+    def add(self, name, datatype, visibility, initial_value, is_pointer=False, is_target=False):
         '''
         Create a component with the supplied attributes and add it to
         this StructureType.
 
-        :param str name: the name of the new component., is_pointer=False,
-            is_target=False
+        :param str name: the name of the new component.
         :param datatype: the type of the new component.
         :type datatype: :py:class:`psyclone.psyir.symbols.DataType` |
             :py:class:`psyclone.psyir.symbols.DataTypeSymbol`
@@ -1028,6 +990,8 @@ class StructureType(DataType):
         :param initial_value: the initial value of the new component.
         :type initial_value: Optional[
             :py:class:`psyclone.psyir.nodes.DataNode`]
+        :param bool is_pointer: whether this member is a pointer.
+        :param bool is_target: whether this member is a target.
 
         :raises TypeError: if any of the supplied values are of the wrong type.
 
@@ -1062,9 +1026,22 @@ class StructureType(DataType):
                 f"The initial value of a component of a StructureType must "
                 f"be None or an instance of 'DataNode', but got "
                 f"'{type(initial_value).__name__}'.")
+        if not isinstance(is_pointer, bool):
+            raise TypeError(
+                f"The is_pointer attribute of a component of a StructureType "
+                f"must be a 'bool' but got '{type(is_pointer).__name__}'.")
+        if not isinstance(is_target, bool):
+            raise TypeError(
+                f"The is_target attribute of a component of a StructureType "
+                f"must be a 'bool' but got '{type(is_target).__name__}'.")
+        if is_pointer and is_target:
+            raise ValueError(
+                f"A component of a StructureType cannot be both a pointer "
+                f"and a target but got is_pointer={is_pointer} and "
+                f"is_target={is_target}.")
 
         self._components[name] = self.ComponentType(
-            name, datatype, visibility, initial_value)
+            name, datatype, visibility, initial_value, is_pointer, is_target)
 
     def lookup(self, name):
         '''

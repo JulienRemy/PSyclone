@@ -1871,13 +1871,9 @@ class Fparser2Reader():
 
             if entity_shape:
                 # array
-                datatype = ArrayType(base_type, entity_shape,
-                                     is_pointer=has_pointer_attr,
-                                     is_target=has_target_attr)
+                datatype = ArrayType(base_type, entity_shape)
             else:
                 # scalar
-                base_type._is_pointer = has_pointer_attr
-                base_type._is_target = has_target_attr
                 datatype = base_type
 
             # Make sure the declared symbol exists in the SymbolTable.
@@ -1898,7 +1894,9 @@ class Fparser2Reader():
                                    visibility=visibility,
                                    interface=this_interface,
                                    is_constant=has_constant_value,
-                                   initial_value=init_expr)
+                                   initial_value=init_expr,
+                                   is_pointer=has_pointer_attr,
+                                   is_target=has_target_attr)
                 else:
                     if not sym.is_unresolved:
                         raise SymbolError(
@@ -1910,7 +1908,9 @@ class Fparser2Reader():
                     sym = DataSymbol(sym_name, datatype,
                                      visibility=visibility,
                                      is_constant=has_constant_value,
-                                     initial_value=init_expr)
+                                     initial_value=init_expr,
+                                     is_pointer=has_pointer_attr,
+                                     is_target=has_target_attr)
                 except ValueError as error:
                     # DataSymbol can raise a ValueError in a number of ways.
                     # We check for the ones that come from valid Fortran
@@ -2046,7 +2046,7 @@ class Fparser2Reader():
                     datatype = symbol.datatype
                     initial_value = symbol.initial_value
                     dtype.add(symbol.name, datatype, symbol.visibility,
-                              initial_value)
+                              initial_value, symbol.is_pointer, symbol.is_target)
 
             # Update its type with the definition we've found
             tsymbol.datatype = dtype

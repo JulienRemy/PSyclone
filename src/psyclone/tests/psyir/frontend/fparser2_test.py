@@ -529,7 +529,6 @@ def test_process_declarations():
     assert not symtab.lookup("p7").is_target
     assert isinstance(symtab.lookup("p7").datatype, ArrayType)
     assert symtab.lookup("p7").datatype.intrinsic == ScalarType.Intrinsic.REAL
-    assert not symtab.lookup("p7").datatype.datatype.is_pointer
 
     # Initialisations of static constant values (parameters)
     reader = FortranStringReader("integer, parameter :: i1 = 1")
@@ -604,7 +603,7 @@ def test_process_declarations():
     assert isinstance(ptr_sym, DataSymbol)
     assert isinstance(ptr_sym.datatype, ArrayType)
     assert ptr_sym.datatype.intrinsic is ScalarType.Intrinsic.REAL
-    assert ptr_sym.datatype.is_pointer
+    assert ptr_sym.is_pointer
     assert isinstance(ptr_sym.initial_value, IntrinsicCall)
 
 
