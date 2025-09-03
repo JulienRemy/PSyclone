@@ -1044,25 +1044,25 @@ def test_structure_type():
     assert flag.name == "flaG"
     assert not flag.initial_value
     assert isinstance(flag, StructureType.ComponentType)
-    stype.add_component("flag2", INTEGER_TYPE, Symbol.Visibility.PUBLIC,
+    stype.add("flag2", INTEGER_TYPE, Symbol.Visibility.PUBLIC,
                         Literal("1", INTEGER_TYPE))
     flag2 = stype.lookup_component("flag2")
     assert isinstance(flag2, StructureType.ComponentType)
     assert flag2.initial_value.value == "1"
     with pytest.raises(TypeError) as err:
-        stype.add_component(1, "hello", "hello", None)
+        stype.add(1, "hello", "hello", None)
     assert ("name of a component of a StructureType must be a 'str' but got "
             "'int'" in str(err.value))
     with pytest.raises(TypeError) as err:
-        stype.add_component("hello", "hello", "hello", None)
+        stype.add("hello", "hello", "hello", None)
     assert ("type of a component of a StructureType must be a 'DataType' "
             "or 'DataTypeSymbol' but got 'str'" in str(err.value))
     with pytest.raises(TypeError) as err:
-        stype.add_component("hello", INTEGER_TYPE, "hello", None)
+        stype.add("hello", INTEGER_TYPE, "hello", None)
     assert ("visibility of a component of a StructureType must be an instance "
             "of 'Symbol.Visibility' but got 'str'" in str(err.value))
     with pytest.raises(TypeError) as err:
-        stype.add_component("hello", INTEGER_TYPE, Symbol.Visibility.PUBLIC,
+        stype.add("hello", INTEGER_TYPE, Symbol.Visibility.PUBLIC,
                             "Hello")
     assert ("The initial value of a component of a StructureType must be "
             "None or an instance of 'DataNode', but got 'str'."
@@ -1082,7 +1082,7 @@ def test_structure_type():
         stype.lookup_component("missing")
     # Cannot have a recursive type definition
     with pytest.raises(TypeError) as err:
-        stype.add_component("hello", stype, Symbol.Visibility.PUBLIC, None)
+        stype.add("hello", stype, Symbol.Visibility.PUBLIC, None)
     assert ("attempting to add component 'hello' - a StructureType definition "
             "cannot be recursive" in str(err.value))
     assert stype.is_allocatable is False

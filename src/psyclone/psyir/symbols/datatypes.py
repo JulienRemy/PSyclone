@@ -1203,7 +1203,7 @@ class StructureType(DataType):
                     f"of (name, type, visibility, initial_value, "
                     f"preceding_comment, inline_comment, is_pointer, is_target) but found a "
                     f"tuple with {len(component)} members: {component}")
-            stype.add_component(*component)
+            stype.add(*component)
         if procedure_components:
             for procedure_component in procedure_components:
                 if len(procedure_component) != 4:
